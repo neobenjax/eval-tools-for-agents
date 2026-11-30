@@ -27,6 +27,10 @@ A cross-harness monorepo of deterministic evaluation tools, agent-looping skills
 - **Pixels (`SPEC.md` section 5).** `ubuntu-latest` with Chromium from Playwright `1.65.1` is the blocking pixel bar. Windows and macOS report `mismatchPct` without blocking. `M2-AC-09` guards the blocking assert with `process.platform !== 'win32'`. The green M1 and M2 suites still run on `windows-latest`.
 - A milestone is done only when every acceptance test in its suite passes on both `windows-latest` and `ubuntu-latest`.
 
+## Claude Code
+
+Claude Code is supported as an optional harness alongside the three required v1 harnesses. `CLAUDE.md` imports `AGENTS.md` and `CONTEXT.md`, and `node tools/pixel-perfect-gate/scripts/install.mjs --claude-code` links the skill into `~/.claude/skills/pixel-perfect-gate`. See [tools/pixel-perfect-gate/README.md](./tools/pixel-perfect-gate/README.md#2-one-time-machine-installation).
+
 ## Development
 
 Tests are written from `SPEC.md` section 8 before the product change. `node scripts/acceptance-status.mjs` lists criteria that are still gaps.

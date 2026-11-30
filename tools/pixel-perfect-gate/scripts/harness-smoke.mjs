@@ -14,6 +14,12 @@ const HARNESS_DESTS = {
   cursor: ['.cursor', 'skills', 'pixel-perfect-gate'],
 };
 
+// Optional harnesses: checked only when named explicitly (`--harness claude-code`).
+// `--harness all` stays the three required v1 harnesses (M2-AC-35).
+const OPTIONAL_HARNESS_DESTS = {
+  'claude-code': ['.claude', 'skills', 'pixel-perfect-gate'],
+};
+
 const REQUIRED_SECTION6_KEYS = [
   'schemaVersion',
   'passed',
@@ -68,9 +74,10 @@ if (unknownFlag) {
   process.exit(1);
 }
 
+const destsFor = (name) => HARNESS_DESTS[name] || OPTIONAL_HARNESS_DESTS[name];
 const targets = harness === 'all' ? Object.keys(HARNESS_DESTS) : [harness];
 for (const t of targets) {
-  if (!HARNESS_DESTS[t]) {
+  if (!Object.hasOwn(HARNESS_DESTS, t) && !Object.hasOwn(OPTIONAL_HARNESS_DESTS, t)) {
     process.stdout.write(`${JSON.stringify({ ok: false, error: `Unknown harness: ${t}`, results: [], recording: null }, null, 2)}\n`);
     process.exit(1);
   }
@@ -81,7 +88,7 @@ const results = [];
 let allOk = true;
 
 for (const name of targets) {
-  const dest = path.join(home, ...HARNESS_DESTS[name]);
+  const dest = path.join(home, ...destsFor(name));
   const skillMd = path.join(dest, 'SKILL.md');
   const skillListed = fs.existsSync(skillMd);
   let skillPath = null;

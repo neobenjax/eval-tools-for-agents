@@ -55,6 +55,7 @@ node tools/pixel-perfect-gate/scripts/install.mjs
   - **Antigravity Desktop:** `~/.gemini/config/skills/pixel-perfect-gate`
   - **Antigravity CLI:** `~/.gemini/antigravity-cli/skills/pixel-perfect-gate`
   - **Cursor:** `~/.cursor/skills/pixel-perfect-gate`
+  - **Claude Code (optional, `--claude-code`):** `~/.claude/skills/pixel-perfect-gate`. Claude Code loads personal skills from this folder and follows the link. The default install does not touch `~/.claude`.
 
 ### Installer flags & verification
 
@@ -67,7 +68,14 @@ pixel-gate --help
 
 # Optional: run cross-harness skill & JSON smoke checks
 node tools/pixel-perfect-gate/scripts/harness-smoke.mjs --harness all
+
+# Optional: also link the skill for Claude Code, then check that link
+# (`--harness all` stays the three required v1 harnesses; name claude-code explicitly)
+node tools/pixel-perfect-gate/scripts/install.mjs --claude-code
+node tools/pixel-perfect-gate/scripts/harness-smoke.mjs --harness claude-code
 ```
+
+Start a new Claude Code session after installing. The skill is then available as `/pixel-perfect-gate`, and Claude also picks it up from its `description` when you ask for a visual check.
 
 ---
 

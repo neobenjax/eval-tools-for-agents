@@ -18,10 +18,13 @@ function parseArgs(argv) {
   let binDir = null;
   let skipChromium = false;
   let dryRun = false;
+  let claudeCode = false;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--home' && i + 1 < argv.length) {
+    if (arg === '--claude-code') {
+      claudeCode = true;
+    } else if (arg === '--home' && i + 1 < argv.length) {
       home = path.resolve(argv[++i]);
     } else if (arg === '--bin-dir' && i + 1 < argv.length) {
       binDir = path.resolve(argv[++i]);
@@ -35,7 +38,7 @@ function parseArgs(argv) {
   if (!binDir) {
     binDir = path.join(home, '.local', 'bin');
   }
-  return { home, binDir, skipChromium, dryRun };
+  return { home, binDir, skipChromium, dryRun, claudeCode };
 }
 
 function removeExistingLinkOrDir(target) {
@@ -91,13 +94,20 @@ function installChromium() {
   });
 }
 
-const { home, binDir, skipChromium, dryRun } = parseArgs(process.argv.slice(2));
+const { home, binDir, skipChromium, dryRun, claudeCode } = parseArgs(process.argv.slice(2));
 
 const destinations = [
   { agent: 'antigravity-desktop', target: path.join(home, '.gemini', 'config', 'skills', 'pixel-perfect-gate') },
   { agent: 'antigravity-cli', target: path.join(home, '.gemini', 'antigravity-cli', 'skills', 'pixel-perfect-gate') },
   { agent: 'cursor', target: path.join(home, '.cursor', 'skills', 'pixel-perfect-gate') },
 ];
+
+// Optional harness: Claude Code reads personal skills from ~/.claude/skills/<name>/SKILL.md
+// and follows a symlinked (or junctioned) skill directory. Opt-in only, so the default
+// install still touches exactly the three required v1 harness destinations (M2-AC-31).
+if (claudeCode) {
+  destinations.push({ agent: 'claude-code', target: path.join(home, '.claude', 'skills', 'pixel-perfect-gate') });
+}
 
 const shimPath = process.platform === 'win32'
   ? path.join(binDir, 'pixel-gate.cmd')

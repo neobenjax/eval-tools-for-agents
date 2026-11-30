@@ -10,9 +10,9 @@
   {
     "selector": "nav",
     "index": 0,
-    "x": 998,
+    "x": 972,
     "y": 16,
-    "width": 246,
+    "width": 272,
     "height": 36
   },
   {
@@ -21,13 +21,13 @@
     "x": 36,
     "y": 92,
     "width": 1208,
-    "height": 332
+    "height": 325
   },
   {
     "selector": "footer",
     "index": 0,
     "x": 0,
-    "y": 448,
+    "y": 441,
     "width": 1280,
     "height": 64
   }

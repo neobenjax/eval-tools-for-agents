@@ -43,6 +43,9 @@ jobs:
         run: pixel-gate --help
       - name: Run pre-flight verifier and package tests
         run: node scripts/verify.mjs
+      - name: Verify sample workflows (Linux pixel bar)
+        if: runner.os == 'Linux'
+        run: node tools/pixel-perfect-gate/samples/verify-samples.mjs
       - name: Fetch base branch for acceptance-test diff
         if: github.event_name == 'pull_request'
         run: git fetch --depth=1 origin ${{ github.base_ref }}

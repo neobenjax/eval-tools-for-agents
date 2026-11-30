@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Serves each sample's output/ directory on an ephemeral localhost port
+ * Serves each sample's output/ directory on localhost (ports 4311-4317)
  * and runs pixel-gate CLI checks across all 7 samples.
  */
 import http from 'node:http';
@@ -19,6 +19,7 @@ const MIME_TYPES = {
   '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.woff2': 'font/woff2',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -27,12 +28,21 @@ const MIME_TYPES = {
 };
 
 function startStaticServer(rootDir, port) {
+  const resolvedRoot = path.resolve(rootDir);
   const server = http.createServer((req, res) => {
     const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
-    let relPath = decodeURIComponent(reqUrl.pathname);
+    let relPath;
+    try {
+      relPath = decodeURIComponent(reqUrl.pathname);
+    } catch {
+      res.writeHead(400);
+      res.end('Bad Request');
+      return;
+    }
     if (relPath === '/' || relPath === '') relPath = '/index.html';
-    const filePath = path.resolve(rootDir, `.${relPath}`);
-    if (!filePath.startsWith(path.resolve(rootDir))) {
+    const filePath = path.resolve(resolvedRoot, `.${relPath}`);
+    const rel = path.relative(resolvedRoot, filePath);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) {
       res.writeHead(403);
       res.end('Forbidden');
       return;
@@ -59,7 +69,7 @@ function startStaticServer(rootDir, port) {
 
 function runPixelGate(cwd, args) {
   return new Promise((resolve) => {
-    execFile(process.execPath, [cliPath, ...args], { cwd, encoding: 'utf8' }, (err, stdout) => {
+    execFile(process.execPath, [cliPath, ...args], { cwd, encoding: 'utf8', timeout: 60_000 }, (err, stdout) => {
       let report = null;
       try {
         report = JSON.parse(String(stdout || ''));
@@ -101,7 +111,7 @@ const SAMPLES = [
     name: '04-html-prototype-to-wordpress',
     port: 4314,
     checks: [
-      { label: 'selector main', args: ['--url', 'http://127.0.0.1:4314/', '--ref', 'reference/home/desktop.png', '--selector', 'main', '--iteration', '1'] },
+      { label: 'config (routes[0].selector=main)', args: ['--config', 'pixel-gate.config.json', '--iteration', '1'] },
       { label: 'scenario: faq-accordion', args: ['--config', 'pixel-gate.config.json', '--scenario', 'faq-accordion', '--iteration', '1'] },
     ],
   },
@@ -150,6 +160,7 @@ for (const sample of SAMPLES) {
     }
   } finally {
     await new Promise((r) => server.close(r));
+    fs.rmSync(path.join(sampleDir, '.visual-eval'), { recursive: true, force: true });
   }
 }
 

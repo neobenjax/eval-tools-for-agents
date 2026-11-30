@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocFlow — Developer Documentation</title>
+  <style>
+    @font-face {
+      font-family: "Inter";
+      src: url("./fonts/inter-400.woff2") format("woff2");
+      font-weight: 400 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("./fonts/inter-700.woff2") format("woff2");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      width: 1280px;
+    }
+    header {
+      width: 1280px;
+      height: 72px;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 0 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo { font-size: 20px; font-weight: 700; color: #4338ca; }
+    nav {
+      width: 360px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 24px;
+    }
+    nav a { color: #334155; text-decoration: none; font-weight: 500; font-size: 15px; }
+    main {
+      width: 1200px;
+      height: 600px;
+      margin: 24px 40px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 40px;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+    }
+    .content-panel h1 { font-size: 36px; margin-bottom: 14px; color: #1e1b4b; }
+    .content-panel p { color: #475569; font-size: 16px; line-height: 1.6; margin-bottom: 24px; }
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card {
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .card h2 { font-size: 17px; color: #312e81; margin-bottom: 6px; }
+    .card p { font-size: 14px; margin: 0; color: #4338ca; }
+    .sidebar {
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 24px;
+    }
+    .sidebar h2 { font-size: 16px; margin-bottom: 12px; color: #0f172a; }
+    .sidebar ul { list-style: none; display: grid; gap: 10px; color: #334155; font-size: 14px; }
+    footer {
+      width: 1280px;
+      height: 80px;
+      background: #0f172a;
+      color: #cbd5e1;
+      padding: 0 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="logo">DocFlow</span>
+    <nav aria-label="Main navigation">
+      <a href="#guides">Guides</a>
+      <a href="#api">API</a>
+      <a href="#changelog">Changelog</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="content-panel" id="guides">
+      <h1>Ship deterministic APIs faster.</h1>
+      <p>Structured SDK references, live request sandboxes, and automated schema validation for modern engineering teams.</p>
+      <div class="cards">
+        <div class="card">
+          <h2>Quickstart</h2>
+          <p>Authenticate and send your first request in 3 minutes.</p>
+        </div>
+        <div class="card">
+          <h2>Webhooks</h2>
+          <p>Verify signatures and replay events deterministically.</p>
+        </div>
+      </div>
+    </section>
+    <aside class="sidebar" id="api">
+      <h2>Popular Endpoints</h2>
+      <ul>
+        <li>POST /v1/evaluations</li>
+        <li>GET /v1/runs/:id</li>
+        <li>POST /v1/webhooks/test</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer id="changelog">
+    <span>DocFlow Developer Portal</span>
+    <span>Wireframe-aligned layout</span>
+  </footer>
+</body>
+</html>

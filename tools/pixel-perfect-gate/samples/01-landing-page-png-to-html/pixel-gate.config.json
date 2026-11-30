@@ -1,0 +1,13 @@
+{
+  "baseUrl": "http://127.0.0.1:4311",
+  "references": "reference",
+  "viewports": [
+    { "name": "desktop", "width": 1440, "height": 900 }
+  ],
+  "routes": [
+    { "id": "home", "path": "/" }
+  ],
+  "scenarios": "scenarios.json",
+  "acceptance": "acceptance.md",
+  "maxDiff": 0.5
+}

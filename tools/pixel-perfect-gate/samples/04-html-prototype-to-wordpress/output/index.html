@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Northstar Cloud — WordPress Block Theme Preview</title>
+  <style>
+    @font-face {
+      font-family: "Inter";
+      src: url("./fonts/inter-400.woff2") format("woff2");
+      font-weight: 400 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("./fonts/inter-700.woff2") format("woff2");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", sans-serif;
+      background: #ffffff;
+      color: #111827;
+    }
+    .wp-site-header {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 14px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      color: #4b5563;
+    }
+    main {
+      width: 960px;
+      margin: 0 auto;
+      padding: 48px 32px;
+      background: #ffffff;
+    }
+    .kicker {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #2563eb;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 38px; line-height: 1.25; margin-bottom: 14px; }
+    .lead { font-size: 18px; color: #4b5563; margin-bottom: 32px; }
+    .faq-list { display: grid; gap: 14px; }
+    .faq-item {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      background: #f9fafb;
+      overflow: hidden;
+    }
+    .faq-btn {
+      width: 100%;
+      text-align: left;
+      padding: 16px 20px;
+      background: transparent;
+      border: none;
+      font-size: 16px;
+      font-weight: 600;
+      color: #111827;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .faq-panel {
+      padding: 0 20px 16px;
+      color: #4b5563;
+      font-size: 15px;
+      display: none;
+    }
+    .faq-panel[data-open="true"] { display: block; }
+    .wp-site-footer {
+      border-top: 1px solid #e5e7eb;
+      padding: 16px 32px;
+      text-align: center;
+      font-size: 13px;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <header class="wp-site-header">
+    <strong>Northstar Cloud</strong>
+    <span>WordPress Block Theme (Logged-out Front End)</span>
+  </header>
+  <main>
+    <div class="kicker">Managed Hosting</div>
+    <h1>Predictable WordPress hosting without plugin bloat.</h1>
+    <p class="lead">Edge-cached block themes, zero-downtime deploys, and deterministic visual checks on every pull request.</p>
+    <div class="faq-list">
+      <div class="faq-item">
+        <button type="button" class="faq-btn" id="faq-btn-1" aria-expanded="true">
+          <span>How are block styles compiled?</span><span>-</span>
+        </button>
+        <div class="faq-panel" id="faq-panel-1" data-open="true">
+          Tokens live in theme.json so Gutenberg and front-end CSS stay in sync.
+        </div>
+      </div>
+      <div class="faq-item">
+        <button type="button" class="faq-btn" id="faq-btn-2" aria-expanded="false">
+          <span>Where do interactive scripts live?</span><span>+</span>
+        </button>
+        <div class="faq-panel" id="faq-panel-2">
+          All scripts are enqueued via functions.php rather than inline post HTML.
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="wp-site-footer">
+    Powered by Northstar Block Theme
+  </footer>
+  <script src="./wp-theme/assets/faq.js"></script>
+</body>
+</html>

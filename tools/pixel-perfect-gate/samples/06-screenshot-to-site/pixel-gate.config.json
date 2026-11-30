@@ -1,0 +1,12 @@
+{
+  "baseUrl": "http://127.0.0.1:4316",
+  "references": "reference",
+  "masks": ["#live-clock"],
+  "viewports": [
+    { "name": "desktop", "width": 1280, "height": 800 }
+  ],
+  "routes": [
+    { "id": "home", "path": "/" }
+  ],
+  "maxDiff": 0.5
+}

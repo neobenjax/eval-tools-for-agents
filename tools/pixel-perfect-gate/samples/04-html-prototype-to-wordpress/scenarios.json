@@ -1,0 +1,12 @@
+{
+  "scenarios": [
+    {
+      "id": "faq-accordion",
+      "steps": [
+        { "action": "goto", "url": "/" },
+        { "action": "click", "selector": "#faq-btn-2" },
+        { "action": "wait", "selector": "#faq-panel-2", "state": "visible" }
+      ]
+    }
+  ]
+}

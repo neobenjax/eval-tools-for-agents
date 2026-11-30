@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StatusPulse — Incident Dashboard</title>
+  <style>
+    @font-face {
+      font-family: "Inter";
+      src: url("./fonts/inter-400.woff2") format("woff2");
+      font-weight: 400 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("./fonts/inter-700.woff2") format("woff2");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      width: 1280px;
+    }
+    header {
+      width: 1280px;
+      height: 68px;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 0 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-size: 18px; font-weight: 700; }
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      height: 36px;
+    }
+    nav a { color: #cbd5e1; text-decoration: none; font-size: 14px; }
+    .clock-pill {
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: #38bdf8;
+    }
+    main {
+      width: 1208px;
+      margin: 24px 36px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 32px;
+    }
+    h1 { font-size: 28px; margin-bottom: 8px; }
+    .sub { color: #475569; margin-bottom: 24px; font-size: 15px; }
+    .rows { display: grid; gap: 12px; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+    .ok { color: #15803d; font-weight: 600; font-size: 14px; }
+    footer {
+      width: 1280px;
+      height: 64px;
+      padding: 0 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #64748b;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="brand">StatusPulse</span>
+    <nav aria-label="Dashboard">
+      <a href="#services">Services</a>
+      <a href="#incidents">Incidents</a>
+      <span class="clock-pill" id="live-clock">UTC 12:00:01</span>
+    </nav>
+  </header>
+
+  <main id="services">
+    <h1>All Systems Operational</h1>
+    <p class="sub">Real-time health across edge gateways, workers, and storage clusters.</p>
+    <div class="rows" id="incidents">
+      <div class="row"><span>US-East Edge Gateway</span><span class="ok">99.99% Uptime</span></div>
+      <div class="row"><span>EU-Central Inference Pool</span><span class="ok">99.98% Uptime</span></div>
+      <div class="row"><span>Telemetry Ingestion Pipeline</span><span class="ok">100.0% Uptime</span></div>
+    </div>
+  </main>
+
+  <footer>
+    <span>StatusPulse Monitor</span>
+    <span>Screenshot-to-Site Masked Sample</span>
+  </footer>
+
+  <script>
+    // Dynamic value intentionally differs from the reference screenshot to demonstrate --mask
+    document.getElementById('live-clock').textContent = 'UTC ' + new Date().toISOString().slice(11, 19);
+  </script>
+</body>
+</html>

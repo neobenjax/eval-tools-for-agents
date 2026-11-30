@@ -1,0 +1,13 @@
+{
+  "scenarios": [
+    {
+      "id": "search-and-checkout",
+      "steps": [
+        { "action": "goto", "url": "/" },
+        { "action": "fill", "selector": "#catalog-search", "value": "Mechanical" },
+        { "action": "click", "selector": "#add-cart-1" },
+        { "action": "wait", "selector": "#checkout-ready", "state": "visible" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "scenarios": [
+    {
+      "id": "newsletter-signup",
+      "steps": [
+        { "action": "goto", "url": "/" },
+        { "action": "fill", "selector": "#newsletter-email", "value": "design@figma.example" },
+        { "action": "click", "selector": "#newsletter-submit" },
+        { "action": "wait", "selector": "#newsletter-status", "state": "visible" }
+      ]
+    }
+  ]
+}

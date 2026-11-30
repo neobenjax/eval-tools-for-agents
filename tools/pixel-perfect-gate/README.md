@@ -24,7 +24,7 @@ Deterministic visual, layout, and interaction evaluation gate for AI coding agen
 
 | Gate | Module | What It Checks |
 | --- | --- | --- |
-| **Gate 1: Layout & Runtime** | `src/layout-audit.mjs` | Horizontal overflow (`scrollWidth > clientWidth` or element right edge past viewport), clipped text, overlapping siblings (opt-out via `data-allow-overlap` or negative margin), broken images (`naturalWidth === 0`), `console.error` / `pageerror`, HTTP status `>= 400`, and failed network requests. |
+| **Gate 1: Layout & Runtime** | `src/layout-audit.mjs` | Horizontal overflow (`scrollWidth > clientWidth` or element right edge past viewport), clipped text, overlapping siblings (opt-out via `data-allow-overlap` on static/relative siblings), broken images (`naturalWidth === 0`), `console.error` / `pageerror`, HTTP status `>= 400`, and failed allowlisted network requests. |
 | **Gate 2: Visual Diff / Wireframe** | `src/visual-diff.mjs` | **Pixel mode (default):** `pixelmatch` comparison against a committed reference PNG with `@2x` DPR support, selector cropping, dynamic-element masking, 8 px-gap diff clustering (up to 20 regions + `regionCount`), and a 3-panel `Reference \| Actual \| Diff` composite (`composite-diff.png`).<br>**Wireframe mode (`--mode wireframe`):** Skips `pixelmatch` and compares semantic landmark bounding boxes (`header,nav,main,footer` or `--landmarks`) against a `.landmarks.json` sidecar within `<= 4` CSS px tolerance, writing a 2-panel `Reference \| Actual` composite. |
 | **Gate 3: Interaction & Scenarios** | `src/interaction-audit.mjs`, `src/scenario-runner.mjs`, `src/intake.mjs` | **Spec intake:** Validates 1:1 mapping between `acceptance.md` (`## <scenario-id>`) headings and `scenarios.json`.<br>**Static audit (`--gate3-static`):** Flags `no-accessible-name`, `dead-href` (`""` or `"#"`), `covered-target` (center-point `document.elementFromPoint` hit-test), and `no-label` on form controls.<br>**Scenario runner (`--scenario <id>`):** Replays ordered steps (`goto`, `click`, `fill`, `toggle`, `wait`), stops on the first failure, and saves a failure screenshot under `.visual-eval/`. |
 | **Optional Vision Pass** | `bin/pixel-gate.mjs` | Off by default (`vision.enabled: false`). When enabled and `--vision-verdict <file>` is supplied (`{ "passed": boolean, "text": string }`), emits `gate2.vision-verdict` as `info` (advisory) or `fail` (only when `vision.blocking: true`). |
@@ -135,7 +135,7 @@ references/
 ```
 
 - Reference pixel width and height **must** be evenly divisible by `dpr`.
-- For `--mode wireframe`, place a sidecar `<viewport-name>.landmarks.json` next to the PNG (or pass `--ref-landmarks <path>`) containing an array of `{ "selector", "index", "x", "y", "width", "height" }`.
+- For `--mode wireframe`, landmarks sidecars (`<name>.landmarks.json` auto-discovered or `--ref-landmarks <path>`) are honored in single-URL `--url` + `--ref` runs (see [Template B](#template-b-wireframe-first-layout-pass)) and in Milestone 2b captured bundles (`.visual-eval/references/<route>/<viewport>/.landmarks.json`). Config-driven `--config --mode wireframe` runs against `references/<route>/<viewport>.png` do not load an adjacent `.landmarks.json` sidecar. Each sidecar entry uses `{ "selector", "index", "x", "y", "width", "height" }`.
 
 ### 3.3 `acceptance.md` and `scenarios.json`
 
@@ -177,7 +177,7 @@ Every level-2 heading (`## `) in `acceptance.md` must match a scenario `id` in `
 }
 ```
 
-Supported scenario actions: `goto` (`url` relative to `baseUrl`), `click` (`selector`), `fill` (`selector`, `value`), `toggle` (`selector`), `wait` (`selector` + optional `state`, or `ms`). Any step may specify `timeoutMs` (default `5000`).
+Supported scenario actions: `goto` (`url` relative to `baseUrl`), `click` (`selector`), `fill` (`selector`, `value`), `toggle` (`selector`), `wait` (`selector` + optional `state`, or `ms`). Any step may specify `timeoutMs` (CLI effective default `20000` via `--timeout`).
 
 ---
 
@@ -250,9 +250,21 @@ Key flags:
     "reference": "references/home/desktop.png",
     "telemetry": ".visual-eval/telemetry.jsonl"
   },
-  "telemetry": ".visual-eval/telemetry.jsonl"
+  "telemetry": ".visual-eval/telemetry.jsonl",
+  "loop": {
+    "runId": "home-desktop",
+    "iteration": 1,
+    "maxIterations": 5,
+    "best": { "iteration": 1, "failCount": 1, "mismatchPct": 0.12 },
+    "delta": { "mismatchPct": null, "newFailIds": ["gate1.overflow.nav.main-nav"], "resolvedFailIds": [] },
+    "stopReason": null,
+    "continue": true,
+    "advisory": null
+  }
 }
 ```
+
+> Pass a stable `--run-id <id>` across iterations so `loop.best` and `loop.delta` accumulate across runs (see [Section 9](#9-multi-source-references-target-adapters--audit-loop-milestone-2b)).
 
 ### How Agents Should Branch on `findings[].id`
 
@@ -263,7 +275,7 @@ Key flags:
 | `gate1.overlap.<slug>` | Sibling elements overlap unintentionally | Fix positioning/margins/grid placement (or add `data-allow-overlap` only if intentional). |
 | `gate1.broken-image.<slug>` | `<img>` failed to load or `naturalWidth === 0` | Fix asset path, ensure local server serves the file, or add missing image. |
 | `gate1.console-error.<n>` | Runtime `console.error` or uncaught `pageerror` | Fix the JS runtime error described in `text`. |
-| `gate1.network-error.<n>` | HTTP `>= 400` or aborted/failed allowed request | Fix missing route/asset or add external origin to `allowNetwork` if required. |
+| `gate1.network-error.<n>` | HTTP `>= 400` or `requestfailed` on an allowlisted request | Fix the failing route or asset URL (`text` shows status and URL). Note: disallowed external origins are aborted by `allowNetwork` and filtered out here, so blocked third-party assets show up as broken images or visual diffs instead. |
 | `gate2.missing-reference.<route>.<vp>` | Missing PNG at `<references>/<route>/<vp>.png` | Add the committed reference PNG (never fabricate a reference from the broken page) or set `referenceRequired: false`. |
 | `gate2.dimension-mismatch` | Actual size differs from reference, or ref not divisible by `dpr` | Match CSS/viewport dimensions and ensure ref dimensions are divisible by `--dpr`. |
 | `gate2.region.<n>` | Clustered pixel diff above `maxDiff` | Inspect `artifacts.composite` (`Reference \| Actual \| Diff`) and fix layout/spacing/typography/colors inside `box`. |
@@ -286,9 +298,9 @@ Agents using the installed `pixel-perfect-gate` skill (`tools/pixel-perfect-gate
 
 1. **Start the target app server** (e.g., `npm run dev` or static server) so `baseUrl` is reachable.
 2. **Run Iteration 1:**
-   - Config run: `pixel-gate --config pixel-gate.config.json --iteration 1`
+   - Config run (evaluates routes × viewports, `acceptance.md` mapping, and all scenarios in `scenarios.json`): `pixel-gate --config pixel-gate.config.json --run-id <id> --iteration 1`
    - Static Gate 3 check: `pixel-gate --url <baseUrl> --gate3-static --iteration 1`
-   - Scenarios: `pixel-gate --config pixel-gate.config.json --scenario <id> --iteration 1`
+   - Optional single-scenario replay (when targeting one scenario): `pixel-gate --config pixel-gate.config.json --scenario <id> --iteration 1`
 3. **Evaluate the JSON report:**
    - If `passed === true` (`exitCode === 0`) across all required checks and scenarios, **exit the loop** and proceed to Step 5.
    - If `error !== null`, fix the configuration/server/reference issue before continuing.
@@ -312,8 +324,8 @@ Copy and adapt these prompts when instructing your agent to build or fix a websi
 > Build the UI for `<route/feature>` in this project to match the reference PNGs in `references/` and satisfy `acceptance.md` + `scenarios.json`.
 >
 > Use the `pixel-perfect-gate` skill and the global `pixel-gate` CLI to verify your work:
-> 1. Start the dev server at `<baseUrl>` and run `pixel-gate --config pixel-gate.config.json --iteration 1`.
-> 2. Also run `pixel-gate --url <baseUrl> --gate3-static --iteration 1` and `pixel-gate --config pixel-gate.config.json --scenario <id> --iteration 1` for each scenario.
+> 1. Start the dev server at `<baseUrl>` and run `pixel-gate --config pixel-gate.config.json --run-id <route> --iteration 1` (this checks routes × viewports, `acceptance.md`, and `scenarios.json`).
+> 2. Also run `pixel-gate --url <baseUrl> --gate3-static --iteration 1` (and use `--scenario <id>` if you need to re-run a single scenario in isolation).
 > 3. Parse the Section 6 JSON output (`passed`, `findings[].id`, `artifacts.composite`) and fix every finding.
 > 4. Loop up to a hard maximum of **5 iterations** (`--iteration 1` through `--iteration 5`). Stop immediately if `passed` is `true`, or stop at iteration 5 and report any remaining `findings` to me.
 > 5. Once all gates pass, export a Playwright `.spec.ts` test replaying `scenarios.json`.

@@ -4,7 +4,7 @@ A cross-harness monorepo of deterministic evaluation tools, agent-looping skills
 
 ## Tools
 
-- **`tools/pixel-perfect-gate`** *(Milestone 1 and Milestone 2 green; Milestone 2b gap suite)*: Hybrid Playwright CLI (`playwright` pinned to `1.65.1`) plus a cross-harness `SKILL.md`. Gate 1 (layout/runtime), Gate 2 (`pixelmatch` / wireframe), Gate 3 (static audit and scenario runner), spec intake, installer, and harness smoke checks are in the M1/M2 green suites.
+- **`tools/pixel-perfect-gate`** *(Milestone 1 and Milestone 2 green; Milestone 2b gap suite)*: Hybrid Playwright CLI (`playwright` pinned to `1.65.1`) plus a cross-harness `SKILL.md`. Gate 1 (layout/runtime), Gate 2 (`pixelmatch` / wireframe), Gate 3 (static audit and scenario runner), spec intake, installer, and harness smoke checks are in the M1/M2 green suites. See [tools/pixel-perfect-gate/README.md](./tools/pixel-perfect-gate/README.md) for the full setup and agent-looping guide.
 - **`apps/dashboard`** *(Milestone 3)*: Eval Benchmarks & Linear Delivery Board viewer. Not built yet. The gap suite is M3-AC-01 through M3-AC-03 (primary: `.visual-eval/telemetry.jsonl` grouped by model, harness, and iteration; secondary: server-side Linear stages `Todo`, `In Progress`, `In Review`, `Approved`, `Rework`). `LINEAR_API_KEY` stays off the client bundle. M3-AC-04 is green: the section 4 `Depends on:` list for the viewer row.
 
 ## Current milestone status

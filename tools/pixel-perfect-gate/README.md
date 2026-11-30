@@ -14,7 +14,7 @@ Deterministic visual, layout, and interaction evaluation gate for AI coding agen
 6. [Agent Looping Protocol (5-Iteration Cap)](#6-agent-looping-protocol-5-iteration-cap)
 7. [Ready-to-Copy User Prompt Templates](#7-ready-to-copy-user-prompt-templates)
 8. [Determinism, Fonts & OS Policy](#8-determinism-fonts--os-policy)
-9. [Current Scope & Roadmap](#9-current-scope--roadmap)
+9. [Multi-Source References, Target Adapters & Audit Loop (Milestone 2b)](#9-multi-source-references-target-adapters--audit-loop-milestone-2b)
 
 ---
 
@@ -340,11 +340,12 @@ Copy and adapt these prompts when instructing your agent to build or fix a websi
 
 ---
 
-## 9. Current Scope & Roadmap
+## 9. Multi-Source References, Target Adapters & Audit Loop (Milestone 2b)
 
-This guide documents **v1 (Milestones 1 & 2)**, which are fully implemented and green (`M1-AC-01`–`M1-AC-15`, `M2-AC-01`–`M2-AC-37`):
-- Gate 1 layout/runtime audit, Gate 2 `pixelmatch` + wireframe mode, Gate 3 static audit + scenario runner, spec intake, optional vision pass, Section 6 JSON report, telemetry logging, global installer, and cross-harness `SKILL.md`.
+In addition to committed PNGs (`png`), `pixel-gate` supports freezing and comparing additional reference sources and target runtimes:
 
-Upcoming milestones (currently in the repo's pending gap suites, not yet active in the CLI):
-- **Milestone 2b:** Multi-source reference bundles (`html-file`, `url`, `screenshot`, `design-file` / Figma), target adapters (`static`, `dev-server`, `wordpress`, `pwa`), dual-run functional parity, style/token parity, and `loop` stop-reason tracking.
-- **Milestone 3:** Eval Benchmarks & Linear Delivery Board viewer (`apps/dashboard`).
+- **Reference Capture (`pixel-gate reference capture --config <file> [--refresh] [--acknowledge-copyright]`):** Freezes `html-file`, `url` (requires user copyright acknowledgement—never pass `--acknowledge-copyright` or set `reference.acknowledgeCopyright` on the user's behalf), `screenshot` (Tier C advisory, default `maxDiff: 20`), and `design-file` (Tier B advisory Figma/Penpot/Sketch/XD exports + `scenarios.draft.json`) into `.visual-eval/references/<route-id>/<viewport-name>/`.
+- **Target Adapters (`target.kind`):** `static`, `dev-server` (with optional `target.pwa: true` installability checks), and `wordpress` (`@wp-playground/cli` default, `wp-env`, or `existing`).
+- **Audit Loop Contract (`--run-id <id> --max-iterations 5`):** Adds `loop` (`runId`, `iteration`, `maxIterations`, `best`, `delta`, `stopReason`, `continue`, `advisory`) to the Section 6 report. Agents obey `loop.continue` / `loop.stopReason` (`passed`, `blocked`, `regression`, `no-progress`, `max-iterations`), revert to `loop.best.iteration` on `regression`, and split large migrations across separate `--run-id` loops instead of exceeding 5 iterations.
+- **Playbooks & MCP Context:** `tools/pixel-perfect-gate/skills/pixel-perfect-gate/SKILL.md` includes dedicated playbooks (`html-file to wordpress`, `html-file to pwa`, `screenshot`, `url`, `design-file`) and optional MCP context rules (Figma, Penpot, Sketch, WordPress, Playwright, Chrome DevTools — strictly context-only, never altering `passed`).
+- **Eval Dashboard (Milestone 3):** View `.visual-eval/telemetry.jsonl` benchmarks grouped by `model`, `harness`, and `iteration` via `apps/dashboard/bin/dashboard.mjs`.

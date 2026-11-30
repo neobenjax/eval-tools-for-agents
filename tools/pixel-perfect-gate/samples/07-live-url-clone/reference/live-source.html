@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KeyCraft Store — Live Source</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #ffffff;
+      color: #09090b;
+    }
+    .promo {
+      background: #18181b;
+      color: #fafafa;
+      text-align: center;
+      padding: 8px 16px;
+      font-size: 13px;
+    }
+    header {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e4e4e7;
+    }
+    .logo { font-size: 20px; font-weight: 700; }
+    .controls { display: flex; gap: 14px; align-items: center; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    input[type="search"] {
+      padding: 9px 14px;
+      border: 1px solid #d4d4d8;
+      border-radius: 8px;
+      width: 240px;
+      font-size: 14px;
+    }
+    .cart-pill {
+      background: #f4f4f5;
+      border: 1px solid #e4e4e7;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    main { max-width: 1120px; margin: 0 auto; padding: 36px 24px; }
+    h1 { font-size: 32px; margin-bottom: 8px; }
+    .sub { color: #52525b; margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .card {
+      border: 1px solid #e4e4e7;
+      border-radius: 12px;
+      padding: 20px;
+      background: #fafafa;
+    }
+    .card h2 { font-size: 18px; margin-bottom: 6px; }
+    .price { font-weight: 700; font-size: 20px; margin-bottom: 14px; }
+    .btn {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: none;
+      background: #18181b;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .checkout-ready {
+      display: none;
+      margin-top: 20px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: #ecfdf5;
+      border: 1px solid #10b981;
+      color: #065f46;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .checkout-ready[data-visible="true"] { display: block; }
+    .cookie-banner {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #18181b;
+      color: #ffffff;
+      padding: 16px 20px;
+      border-radius: 10px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .cookie-banner[hidden] { display: none; }
+    .cookie-btn {
+      background: #fafafa;
+      color: #18181b;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="promo" id="promo-ticker">Live Flash Deal: 15% off today only (4h 12m remaining)</div>
+  <header>
+    <span class="logo">KeyCraft</span>
+    <div class="controls">
+      <input id="catalog-search" type="search" aria-label="Search products" placeholder="Search keyboards..." />
+      <span class="cart-pill">Cart: <span id="cart-count">0</span></span>
+    </div>
+  </header>
+  <main>
+    <h1>Precision Input Hardware</h1>
+    <p class="sub">Hot-swappable aluminum keyboards and calibrated desk mats.</p>
+    <div class="grid" id="product-grid">
+      <article class="card" data-title="Mechanical 75% Board">
+        <h2>Mechanical 75% Board</h2>
+        <div class="price">$169</div>
+        <button type="button" class="btn" id="add-cart-1">Add to Cart</button>
+      </article>
+      <article class="card" data-title="Low-Profile 65% Kit">
+        <h2>Low-Profile 65% Kit</h2>
+        <div class="price">$139</div>
+        <button type="button" class="btn" id="add-cart-2">Add to Cart</button>
+      </article>
+      <article class="card" data-title="Desk Mat Slate">
+        <h2>Desk Mat Slate</h2>
+        <div class="price">$34</div>
+        <button type="button" class="btn" id="add-cart-3">Add to Cart</button>
+      </article>
+    </div>
+    <div class="checkout-ready" id="checkout-ready" role="status">Item added — ready for checkout.</div>
+  </main>
+  <div class="cookie-banner" id="cookie-banner">
+    <span>We use cookies for session preferences.</span>
+    <button type="button" class="cookie-btn" id="accept-cookies">Accept</button>
+  </div>
+  <script>
+    document.getElementById('accept-cookies').addEventListener('click', () => {
+      document.getElementById('cookie-banner').hidden = true;
+    });
+    const search = document.getElementById('catalog-search');
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      document.querySelectorAll('#product-grid .card').forEach((card) => {
+        const title = (card.getAttribute('data-title') || '').toLowerCase();
+        card.style.display = !q || title.includes(q) ? 'block' : 'none';
+      });
+    });
+    let count = 0;
+    document.querySelectorAll('#product-grid .btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        count += 1;
+        document.getElementById('cart-count').textContent = String(count);
+        document.getElementById('checkout-ready').setAttribute('data-visible', 'true');
+      });
+    });
+  </script>
+</body>
+</html>

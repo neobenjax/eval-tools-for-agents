@@ -1,0 +1,14 @@
+{
+  "baseUrl": "http://127.0.0.1:4315",
+  "references": "reference",
+  "dpr": 2,
+  "viewports": [
+    { "name": "desktop", "width": 1440, "height": 900 },
+    { "name": "mobile", "width": 390, "height": 844 }
+  ],
+  "routes": [
+    { "id": "home", "path": "/" }
+  ],
+  "scenarios": "scenarios.json",
+  "maxDiff": 0.5
+}

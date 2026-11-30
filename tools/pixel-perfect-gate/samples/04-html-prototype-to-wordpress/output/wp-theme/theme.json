@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 2,
+  "settings": {
+    "layout": {
+      "contentSize": "960px",
+      "wideSize": "1120px"
+    },
+    "color": {
+      "palette": [
+        { "slug": "base", "color": "#ffffff", "name": "Base" },
+        { "slug": "contrast", "color": "#111827", "name": "Contrast" },
+        { "slug": "accent", "color": "#2563eb", "name": "Accent" }
+      ]
+    }
+  }
+}

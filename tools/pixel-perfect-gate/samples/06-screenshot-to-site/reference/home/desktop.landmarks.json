@@ -1,0 +1,34 @@
+[
+  {
+    "selector": "header",
+    "index": 0,
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 68
+  },
+  {
+    "selector": "nav",
+    "index": 0,
+    "x": 998,
+    "y": 16,
+    "width": 246,
+    "height": 36
+  },
+  {
+    "selector": "main",
+    "index": 0,
+    "x": 36,
+    "y": 92,
+    "width": 1208,
+    "height": 332
+  },
+  {
+    "selector": "footer",
+    "index": 0,
+    "x": 0,
+    "y": 448,
+    "width": 1280,
+    "height": 64
+  }
+]

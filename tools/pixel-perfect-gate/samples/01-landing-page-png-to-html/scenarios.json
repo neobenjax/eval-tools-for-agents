@@ -1,0 +1,16 @@
+{
+  "scenarios": [
+    {
+      "id": "cta-and-pricing-toggle",
+      "steps": [
+        { "action": "goto", "url": "/" },
+        { "action": "toggle", "selector": "#billing-toggle" },
+        { "action": "click", "selector": "#open-trial-modal" },
+        { "action": "wait", "selector": "#trial-modal", "state": "visible" },
+        { "action": "fill", "selector": "#trial-email", "value": "dev@pulsegrid.example" },
+        { "action": "click", "selector": "#submit-trial" },
+        { "action": "wait", "selector": "#trial-success", "state": "visible" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "scenarios": [
+    {
+      "id": "task-add-and-filter",
+      "steps": [
+        { "action": "goto", "url": "/" },
+        { "action": "fill", "selector": "#task-input", "value": "Verify PWA offline cache" },
+        { "action": "click", "selector": "#add-task-btn" },
+        { "action": "wait", "selector": "#task-list li:nth-child(3)", "state": "visible" },
+        { "action": "click", "selector": "#filter-open" },
+        { "action": "click", "selector": "#filter-all" }
+      ]
+    }
+  ]
+}

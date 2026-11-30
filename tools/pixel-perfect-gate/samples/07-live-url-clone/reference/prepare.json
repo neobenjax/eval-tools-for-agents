@@ -1,0 +1,9 @@
+{
+  "description": "Pre-capture normalization steps applied to the live URL before freezing desktop.png",
+  "steps": [
+    { "action": "click", "selector": "#accept-cookies" },
+    { "action": "wait", "selector": "#cookie-banner", "state": "hidden" },
+    { "action": "scrollToBottomAndBack" }
+  ],
+  "masks": ["#promo-ticker"]
+}

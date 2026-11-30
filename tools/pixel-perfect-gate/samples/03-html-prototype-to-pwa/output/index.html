@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <title>SprintBoard — Task PWA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 36px 20px;
+    }
+    .shell {
+      max-width: 680px;
+      margin: 0 auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 28px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    header h1 { font-size: 24px; font-weight: 700; }
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #0ea5e9;
+      color: #082f49;
+    }
+    .composer {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 15px;
+    }
+    button {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-add { background: #38bdf8; color: #082f49; }
+    .filters { display: flex; gap: 8px; margin-bottom: 18px; }
+    .filter-btn {
+      background: #0f172a;
+      color: #cbd5e1;
+      border-color: #334155;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    .filter-btn[aria-pressed="true"] {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
+    ul { list-style: none; display: grid; gap: 10px; }
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      font-size: 15px;
+    }
+    li[data-done="true"] span { text-decoration: line-through; color: #64748b; }
+    .status-tag { font-size: 12px; color: #94a3b8; }
+    @media (max-width: 480px) {
+      body { padding: 16px 12px; }
+      .shell { padding: 20px; }
+      .composer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <h1>SprintBoard</h1>
+      <span class="pill">Offline Ready</span>
+    </header>
+    <form class="composer" id="task-form">
+      <input id="task-input" type="text" aria-label="New task title" placeholder="Add a release task..." />
+      <button type="submit" class="btn-add" id="add-task-btn">Add Task</button>
+    </form>
+    <div class="filters">
+      <button type="button" class="filter-btn" id="filter-all" aria-pressed="true">All</button>
+      <button type="button" class="filter-btn" id="filter-open" aria-pressed="false">Open</button>
+    </div>
+    <ul id="task-list">
+      <li data-done="false"><span>Audit mobile viewport breakpoints</span><span class="status-tag">Open</span></li>
+      <li data-done="true"><span>Pin Playwright 1.65.1 in CI</span><span class="status-tag">Done</span></li>
+    </ul>
+  </main>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const form = document.getElementById('task-form');
+    const input = document.getElementById('task-input');
+    const list = document.getElementById('task-list');
+    const filterAll = document.getElementById('filter-all');
+    const filterOpen = document.getElementById('filter-open');
+    let mode = 'all';
+
+    function applyFilter() {
+      for (const li of list.querySelectorAll('li')) {
+        const done = li.getAttribute('data-done') === 'true';
+        li.style.display = mode === 'open' && done ? 'none' : 'flex';
+      }
+      filterAll.setAttribute('aria-pressed', String(mode === 'all'));
+      filterOpen.setAttribute('aria-pressed', String(mode === 'open'));
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      const li = document.createElement('li');
+      li.setAttribute('data-done', 'false');
+      li.innerHTML = `<span></span><span class="status-tag">Open</span>`;
+      li.firstElementChild.textContent = text;
+      list.appendChild(li);
+      input.value = '';
+      applyFilter();
+    });
+
+    filterAll.addEventListener('click', () => { mode = 'all'; applyFilter(); });
+    filterOpen.addEventListener('click', () => { mode = 'open'; applyFilter(); });
+  </script>
+</body>
+</html>

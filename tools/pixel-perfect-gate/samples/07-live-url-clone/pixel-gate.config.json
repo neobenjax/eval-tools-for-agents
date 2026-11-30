@@ -1,0 +1,14 @@
+{
+  "baseUrl": "http://127.0.0.1:4317",
+  "references": "reference",
+  "masks": ["#promo-ticker"],
+  "viewports": [
+    { "name": "desktop", "width": 1280, "height": 800 }
+  ],
+  "routes": [
+    { "id": "home", "path": "/" }
+  ],
+  "scenarios": "scenarios.json",
+  "acceptance": "acceptance.md",
+  "maxDiff": 0.5
+}

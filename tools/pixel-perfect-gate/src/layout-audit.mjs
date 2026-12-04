@@ -125,32 +125,65 @@ export async function runLayoutAudit(page) {
       }
     }
 
+    const isInlineLevel = (display) => display === 'inline' || display.startsWith('inline-');
+
+    const getSiblingRects = (el, display) => {
+      // Wrapped display:inline elements have a bounding box spanning all lines;
+      // compare their per-line fragments instead.
+      if (display === 'inline') {
+        return Array.from(el.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
+      }
+      return [el.getBoundingClientRect()];
+    };
+
+    const findOverlap = (rectsA, rectsB, bothInlineLevel) => {
+      for (const r1 of rectsA) {
+        for (const r2 of rectsB) {
+          const overlapX = Math.max(0, Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left));
+          const overlapY = Math.max(0, Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top));
+          if (overlapX <= 2 || overlapY <= 2) continue;
+          // With tight line-height, consecutive-line inline fragments can touch vertically
+          // by a few px; require same-line vertical overlap (>= half the shorter fragment).
+          if (bothInlineLevel && overlapY < Math.min(r1.height, r2.height) * 0.5) continue;
+          return { overlapX, overlapY };
+        }
+      }
+      return null;
+    };
+
     // Sibling overlap check (respects data-allow-overlap)
     for (const parent of document.querySelectorAll('body *')) {
       if (!isVisible(parent) || parent.hasAttribute('data-allow-overlap')) continue;
       // SVG shapes (rect, path, circle, g) intentionally overlap to draw icons;
       // only skip SVG containers, except <foreignObject> whose children are HTML.
       if (parent instanceof SVGElement && parent.tagName.toLowerCase() !== 'foreignobject') continue;
-      const children = Array.from(parent.children).filter((child) => {
-        if (!isVisible(child) || child.hasAttribute('data-allow-overlap')) return false;
+      const children = [];
+      for (const child of parent.children) {
+        if (!isVisible(child) || child.hasAttribute('data-allow-overlap')) continue;
         const st = getComputedStyle(child);
-        return st.position === 'static' || st.position === 'relative';
-      });
+        if (st.position !== 'static' && st.position !== 'relative') continue;
+        children.push({
+          el: child,
+          inlineLevel: isInlineLevel(st.display),
+          rects: getSiblingRects(child, st.display),
+        });
+      }
 
       for (let i = 0; i < children.length; i++) {
-        const r1 = children[i].getBoundingClientRect();
         for (let j = i + 1; j < children.length; j++) {
-          const r2 = children[j].getBoundingClientRect();
-          const overlapX = Math.max(0, Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left));
-          const overlapY = Math.max(0, Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top));
-          if (overlapX > 2 && overlapY > 2) {
+          const hit = findOverlap(
+            children[i].rects,
+            children[j].rects,
+            children[i].inlineLevel && children[j].inlineLevel
+          );
+          if (hit) {
             issues.overlappingSiblings.push({
-              selector: describe(children[i]),
-              box: toBox(children[i]),
+              selector: describe(children[i].el),
+              box: toBox(children[i].el),
               parent: describe(parent),
-              elA: describe(children[i]),
-              elB: describe(children[j]),
-              overlapPx: `${Math.round(overlapX)}x${Math.round(overlapY)}`,
+              elA: describe(children[i].el),
+              elB: describe(children[j].el),
+              overlapPx: `${Math.round(hit.overlapX)}x${Math.round(hit.overlapY)}`,
             });
           }
         }

@@ -60,3 +60,40 @@ test('overlap: overlapping block siblings still fail (must-fail)', async () => {
   );
   assert.deepEqual(pairs(issues), ['div.card.one|div.card.two']);
 });
+
+test('overlap: wrapped inline siblings in one paragraph do not overlap (CLI)', async () => {
+  const run = await runGate(['--url', `${server.baseUrl}/inline-wrap.html`, '--viewport', '390x844'], 'inline-wrap');
+  assert.equal(run.json.error, null);
+  assert.deepEqual(findingIds(run.json).filter((id) => id.startsWith('gate1.overlap.')), []);
+  assert.equal(run.json.gates.gate1.passed, true);
+});
+
+test('overlap: wrapped inline siblings with tight line-height do not overlap', async () => {
+  const issues = await auditHtml(
+    browser,
+    page(
+      'h2 { width: 260px; font-size: 32px; line-height: 0.95; }',
+      '<h2><span class="lead">Evals that</span> <em class="tail">agents cannot argue with, line after line</em></h2>'
+    )
+  );
+  assert.deepEqual(pairs(issues), []);
+});
+
+test('overlap: inline siblings pulled over each other on one line still fail (must-fail)', async () => {
+  const issues = await auditHtml(
+    browser,
+    page('.price { margin-left: -60px; }', '<p class="row"><span class="label">Total due today</span><span class="price">$120.00</span></p>')
+  );
+  assert.deepEqual(pairs(issues), ['span.label|span.price']);
+});
+
+test('overlap: a wrapped inline fragment overlapping a block sibling still fails (must-fail)', async () => {
+  const issues = await auditHtml(
+    browser,
+    page(
+      '.wrap { width: 300px; } .wrap .badge { display: inline-block; width: 120px; height: 24px; margin-left: -80px; background: #eee; }',
+      '<div class="wrap"><a class="link" href="/x">a long link that wraps onto a second line here</a><span class="badge">new</span></div>'
+    )
+  );
+  assert.deepEqual(pairs(issues), ['a.link|span.badge']);
+});

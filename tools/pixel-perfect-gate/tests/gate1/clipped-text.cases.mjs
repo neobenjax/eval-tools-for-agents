@@ -65,6 +65,28 @@ test('clipped-text: overflow visible text cut off by an overflow hidden ancestor
   assert.deepEqual(clipped(issues), ['p.body']);
 });
 
+test('clipped-text: overflow visible text cut off by an outer clipping ancestor past a roomy inner one still fails (must-fail)', async () => {
+  const issues = await auditHtml(
+    browser,
+    page(
+      '.outer { height: 30px; overflow: hidden; } .inner { height: 200px; overflow: hidden; } .p { height: 20px; }',
+      '<main><div class="outer"><div class="inner"><p class="p">line one<br>line two<br>line three<br>line four</p></div></div></main>'
+    )
+  );
+  assert.deepEqual(clipped(issues), ['p.p']);
+});
+
+test('clipped-text: overflow visible text inside nested roomy clipping ancestors is not clipped', async () => {
+  const issues = await auditHtml(
+    browser,
+    page(
+      '.outer { height: 200px; overflow: hidden; } .inner { height: 200px; overflow: hidden; } .p { height: 20px; }',
+      '<main><div class="outer"><div class="inner"><p class="p">line one<br>line two<br>line three<br>line four</p></div></div></main>'
+    )
+  );
+  assert.deepEqual(clipped(issues), []);
+});
+
 test('clipped-text: Tailwind sr-only text is not clipped (CLI)', async () => {
   const run = await runGate(['--url', `${server.baseUrl}/sr-only.html`, '--viewport', '480x400'], 'sr-only');
   assert.equal(run.json.error, null);

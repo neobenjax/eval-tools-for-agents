@@ -1,7 +1,9 @@
 /**
  * gate1.overlap: report sibling boxes that really overlap.
  * False positives: shapes inside one <svg>, wrapped inline siblings whose bounding boxes span lines.
- * Must still fail: overlapping HTML siblings, overlapping sibling <svg> icons, inline siblings that overlap on one line.
+ * Must still fail: overlapping HTML siblings, overlapping sibling <svg> icons (flex and wrapped inline),
+ * wrapped inline-block tiles nudged into overlap, inline siblings that overlap on one line,
+ * an inline-block sibling pulled over a wrapped inline link, and overlapping HTML boxes inside <foreignObject>.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -87,7 +89,7 @@ test('overlap: inline siblings pulled over each other on one line still fail (mu
   assert.deepEqual(pairs(issues), ['span.label|span.price']);
 });
 
-test('overlap: a wrapped inline fragment overlapping a block sibling still fails (must-fail)', async () => {
+test('overlap: an inline-block sibling pulled over a wrapped inline link still fails (must-fail)', async () => {
   const issues = await auditHtml(
     browser,
     page(
@@ -96,4 +98,37 @@ test('overlap: a wrapped inline fragment overlapping a block sibling still fails
     )
   );
   assert.deepEqual(pairs(issues), ['a.link|span.badge']);
+});
+
+test('overlap: wrapped inline-block tiles nudged vertically into overlap still fail (must-fail)', async () => {
+  const issues = await auditHtml(
+    browser,
+    page(
+      'div.w { width: 200px; } .t { display: inline-block; width: 120px; height: 48px; vertical-align: top; } .t2 { position: relative; top: -20px; }',
+      '<div class="w"><span class="t">A</span><span class="t t2">B</span></div>'
+    )
+  );
+  assert.deepEqual(pairs(issues), ['span.t|span.t.t2']);
+});
+
+test('overlap: wrapped inline <svg> icons pulled vertically into overlap still fail (must-fail)', async () => {
+  const issues = await auditHtml(
+    browser,
+    page(
+      'div.icons { width: 70px; } div.icons svg + svg { margin-top: -16px; }',
+      '<div class="icons"><svg width="48" height="48"><rect width="48" height="48"/></svg><svg width="48" height="48"><rect width="48" height="48"/></svg></div>'
+    )
+  );
+  assert.deepEqual(pairs(issues), ['svg|svg']);
+});
+
+test('overlap: overlapping HTML siblings inside <svg><foreignObject> still fail (must-fail)', async () => {
+  const issues = await auditHtml(
+    browser,
+    page(
+      '.fo-box { width: 160px; height: 48px; } .fo-box + .fo-box { margin-top: -20px; }',
+      '<svg width="200" height="120"><foreignObject width="200" height="120"><div class="fo-box one">One</div><div class="fo-box two">Two</div></foreignObject></svg>'
+    )
+  );
+  assert.deepEqual(pairs(issues), ['div.fo-box.one|div.fo-box.two']);
 });

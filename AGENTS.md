@@ -18,7 +18,7 @@ Mandatory operating rules for all AI coding assistants (**Antigravity Desktop, A
 - **Single Source of Truth:** Always use the exact native Linear key (`SIDE-XX`) across `SPEC.md`, branch names, commit messages, and PRs.
 - **Proposed keys:** `SPEC.md` rows not yet in Linear use `RS-XX` (never `NEW-XX`, never a guessed `SIDE-XX`). When the owner creates the Linear issue, replace `RS-XX` with its `SIDE-XX` everywhere in one commit.
 - **Commit Format:** `[SIDE-XX] feat: concise description of change`
-- **PR Auto-Closing & Body Key Hygiene:** Include `Closes SIDE-XX` in the PR description so Linear auto-closes the exact issue on merge. **Important:** `.github/workflows/linear-sync.yml` scans the entire PR body for **every** `\bSIDE-\d+\b` token and moves all matched keys (`In Review` on open, `Approved` on merge); en-dash ranges (e.g. `SIDE-28`–`SIDE-36`) only hit the two endpoints, and `P-SIDE-6` matches `SIDE-6`. Name **only** the `SIDE-XX` key(s) whose Linear stage should change in the PR body, and refer to other issues by milestone tag (e.g. `M2b.1 through M2b.9`) and `eval-tools-for-agents`.
+- **PR Auto-Closing & Explicit Link Hygiene:** Include `Closes SIDE-XX` in the PR description (or the key in the PR title or head branch name) so Linear transitions the exact issue (`In Review` on open/reopen, `Approved` on merged close). `.github/workflows/linear-sync.yml` only moves keys explicitly linked via the PR title, head branch name, or a GitHub closing keyword (`Closes`, `Fixes`, `Resolves`, etc.) in the PR body; bare body mentions (e.g. "Related to ...") are ignored.
 - **Stage Discipline:**
   - `In Progress`: Active local development (before PR is opened).
   - `In Review`: Once the PR is opened (never before).

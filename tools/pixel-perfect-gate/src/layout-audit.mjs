@@ -113,8 +113,8 @@ export async function runLayoutAudit(page) {
     };
 
     // Text that spills past its own box (e.g. tight line-height on overflow: visible)
-    // is only clipped if this element or the nearest non-visible ancestor on that axis
-    // uses hidden/clip and actually cuts off the spilled extent.
+    // is only clipped if this element uses hidden/clip on that axis, or any hidden/clip
+    // ancestor before the first scrollable (auto/scroll) ancestor cuts off the spilled extent.
     const isClippedOnAxis = (el, style, rect, axis) => {
       const spills =
         axis === 'y'
@@ -146,7 +146,7 @@ export async function runLayoutAudit(page) {
           axis === 'y'
             ? ancRect.top + anc.clientTop + anc.clientHeight
             : ancRect.left + anc.clientLeft + anc.clientWidth;
-        return contentEnd > ancClientEnd + 2;
+        if (contentEnd > ancClientEnd + 2) return true;
       }
 
       return false;

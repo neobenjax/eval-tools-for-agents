@@ -85,6 +85,73 @@ export async function runLayoutAudit(page) {
       );
     };
 
+    // Skip standard screen-reader-only boxes (absolute/fixed, <= 1x1 px, and
+    // zero-clipped via clip: rect(0 0 0 0) or clip-path: inset(50%)) and their
+    // descendants so clipped-text does not flag intentional accessible text.
+    const isVisuallyHiddenBox = (node) => {
+      const st = getComputedStyle(node);
+      if (st.position !== 'absolute' && st.position !== 'fixed') return false;
+      const r = node.getBoundingClientRect();
+      if (r.width > 1 || r.height > 1) return false;
+      const hasZeroClip =
+        /^rect\(\s*0(?:px)?[,\s]+0(?:px)?[,\s]+0(?:px)?[,\s]+0(?:px)?\s*\)$/i.test(st.clip);
+      const hasZeroClipPath = /^inset\(\s*(?:50%|100%)(?:\s+(?:50%|100%)){0,3}\s*\)$/i.test(
+        st.clipPath
+      );
+      return hasZeroClip || hasZeroClipPath;
+    };
+
+    const isVisuallyHidden = (el) => {
+      for (
+        let cur = el;
+        cur && cur !== document.body && cur !== document.documentElement;
+        cur = cur.parentElement
+      ) {
+        if (isVisuallyHiddenBox(cur)) return true;
+      }
+      return false;
+    };
+
+    // Text that spills past its own box (e.g. tight line-height on overflow: visible)
+    // is only clipped if this element uses hidden/clip on that axis, or any hidden/clip
+    // ancestor before the first scrollable (auto/scroll) ancestor cuts off the spilled extent.
+    const isClippedOnAxis = (el, style, rect, axis) => {
+      const spills =
+        axis === 'y'
+          ? el.scrollHeight > el.clientHeight + 2
+          : el.scrollWidth > el.clientWidth + 2;
+      if (!spills) return false;
+
+      const overflow = axis === 'y' ? style.overflowY : style.overflowX;
+      if (overflow === 'hidden' || overflow === 'clip') return true;
+      if (overflow !== 'visible') return false;
+
+      const contentEnd =
+        axis === 'y'
+          ? rect.top + el.clientTop + el.scrollHeight
+          : rect.left + el.clientLeft + el.scrollWidth;
+
+      for (
+        let anc = el.parentElement;
+        anc && anc !== document.documentElement;
+        anc = anc.parentElement
+      ) {
+        const ancStyle = getComputedStyle(anc);
+        const ancOverflow = axis === 'y' ? ancStyle.overflowY : ancStyle.overflowX;
+        if (ancOverflow === 'visible') continue;
+        if (ancOverflow !== 'hidden' && ancOverflow !== 'clip') return false;
+
+        const ancRect = anc.getBoundingClientRect();
+        const ancClientEnd =
+          axis === 'y'
+            ? ancRect.top + anc.clientTop + anc.clientHeight
+            : ancRect.left + anc.clientLeft + anc.clientWidth;
+        if (contentEnd > ancClientEnd + 2) return true;
+      }
+
+      return false;
+    };
+
     for (const el of document.querySelectorAll('body *')) {
       if (!isVisible(el)) continue;
       const style = getComputedStyle(el);
@@ -99,21 +166,18 @@ export async function runLayoutAudit(page) {
         });
       }
 
-      const isScrollableY = ['auto', 'scroll'].includes(style.overflowY);
-      const isScrollableX = ['auto', 'scroll'].includes(style.overflowX);
       const hasEllipsis = style.textOverflow === 'ellipsis';
       const hasOnlyInlineChildren = Array.from(el.children).every((c) =>
         ['inline', 'inline-block'].includes(getComputedStyle(c).display)
       );
 
       if (
-        !isScrollableY &&
-        !isScrollableX &&
         !hasEllipsis &&
+        !isVisuallyHidden(el) &&
         (el.children.length === 0 || hasOnlyInlineChildren) &&
         el.textContent.trim().length > 0
       ) {
-        if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) {
+        if (isClippedOnAxis(el, style, rect, 'y') || isClippedOnAxis(el, style, rect, 'x')) {
           issues.clippedTextElements.push({
             selector: describe(el),
             box: toBox(el),

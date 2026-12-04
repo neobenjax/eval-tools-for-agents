@@ -279,7 +279,7 @@ Key flags:
 | Finding ID Prefix | Cause | Agent Fix Action |
 | --- | --- | --- |
 | `gate1.overflow.<slug>` | Horizontal overflow past viewport width | Fix CSS width, flex/grid wrapping, or `overflow-x` on `selector` (`box` shows exact bounds). |
-| `gate1.clipped-text.<slug>` | Text clipped inside non-scrollable box | Increase container size, allow wrapping, or fix fixed height/line-clamp. |
+| `gate1.clipped-text.<slug>` | Text clipped by an `overflow: hidden`/`clip` box or clipping ancestor | Increase container size, allow wrapping, or fix fixed height/line-clamp. |
 | `gate1.overlap.<slug>` | Sibling elements overlap unintentionally | Fix positioning/margins/grid placement (or add `data-allow-overlap` only if intentional). |
 | `gate1.broken-image.<slug>` | `<img>` failed to load or `naturalWidth === 0` | Fix asset path, ensure local server serves the file, or add missing image. |
 | `gate1.console-error.<n>` | Runtime `console.error` or uncaught `pageerror` | Fix the JS runtime error described in `text`. |

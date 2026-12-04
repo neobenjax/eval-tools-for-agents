@@ -85,6 +85,46 @@ export async function runLayoutAudit(page) {
       );
     };
 
+    // Text that spills past its own box (e.g. tight line-height on overflow: visible)
+    // is only clipped if this element or the nearest non-visible ancestor on that axis
+    // uses hidden/clip and actually cuts off the spilled extent.
+    const isClippedOnAxis = (el, style, rect, axis) => {
+      const spills =
+        axis === 'y'
+          ? el.scrollHeight > el.clientHeight + 2
+          : el.scrollWidth > el.clientWidth + 2;
+      if (!spills) return false;
+
+      const overflow = axis === 'y' ? style.overflowY : style.overflowX;
+      if (overflow === 'hidden' || overflow === 'clip') return true;
+      if (overflow !== 'visible') return false;
+
+      const contentEnd =
+        axis === 'y'
+          ? rect.top + el.clientTop + el.scrollHeight
+          : rect.left + el.clientLeft + el.scrollWidth;
+
+      for (
+        let anc = el.parentElement;
+        anc && anc !== document.documentElement;
+        anc = anc.parentElement
+      ) {
+        const ancStyle = getComputedStyle(anc);
+        const ancOverflow = axis === 'y' ? ancStyle.overflowY : ancStyle.overflowX;
+        if (ancOverflow === 'visible') continue;
+        if (ancOverflow !== 'hidden' && ancOverflow !== 'clip') return false;
+
+        const ancRect = anc.getBoundingClientRect();
+        const ancClientEnd =
+          axis === 'y'
+            ? ancRect.top + anc.clientTop + anc.clientHeight
+            : ancRect.left + anc.clientLeft + anc.clientWidth;
+        return contentEnd > ancClientEnd + 2;
+      }
+
+      return false;
+    };
+
     for (const el of document.querySelectorAll('body *')) {
       if (!isVisible(el)) continue;
       const style = getComputedStyle(el);
@@ -99,21 +139,17 @@ export async function runLayoutAudit(page) {
         });
       }
 
-      const isScrollableY = ['auto', 'scroll'].includes(style.overflowY);
-      const isScrollableX = ['auto', 'scroll'].includes(style.overflowX);
       const hasEllipsis = style.textOverflow === 'ellipsis';
       const hasOnlyInlineChildren = Array.from(el.children).every((c) =>
         ['inline', 'inline-block'].includes(getComputedStyle(c).display)
       );
 
       if (
-        !isScrollableY &&
-        !isScrollableX &&
         !hasEllipsis &&
         (el.children.length === 0 || hasOnlyInlineChildren) &&
         el.textContent.trim().length > 0
       ) {
-        if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) {
+        if (isClippedOnAxis(el, style, rect, 'y') || isClippedOnAxis(el, style, rect, 'x')) {
           issues.clippedTextElements.push({
             selector: describe(el),
             box: toBox(el),

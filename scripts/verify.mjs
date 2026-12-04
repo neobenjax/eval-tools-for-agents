@@ -38,9 +38,9 @@ for (const pattern of ['.env', '.visual-eval/']) {
   }
 }
 
-console.log('==> [verify] Acceptance gate self-test...');
+console.log('==> [verify] Acceptance gate and Linear sync self-tests...');
 try {
-  execSync('node --test scripts/acceptance-status.test.mjs', { cwd: root, stdio: 'inherit' });
+  execSync('node --test scripts/acceptance-status.test.mjs scripts/linear-sync-pr.test.mjs', { cwd: root, stdio: 'inherit' });
 } catch {
   failed = true;
 }

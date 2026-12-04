@@ -247,26 +247,48 @@ export async function runLayoutAudit(page, { imageTimeoutMs = DEFAULT_IMAGE_LOAD
       }
     }
 
-    const isInlineLevel = (display) => display === 'inline' || display.startsWith('inline-');
+    const REPLACED_INLINE_TAGS = new Set([
+      'img',
+      'video',
+      'canvas',
+      'iframe',
+      'input',
+      'select',
+      'textarea',
+      'button',
+      'object',
+      'embed',
+      'audio',
+    ]);
 
-    const getSiblingRects = (el, display) => {
-      // Wrapped display:inline elements have a bounding box spanning all lines;
+    // Only plain, non-replaced HTML elements with display:inline break across lines
+    // into text line fragments; replaced/atomic inline boxes (svg, img, form controls,
+    // inline-block, inline-flex, etc.) keep the normal > 2px overlap rule.
+    const isInlineTextFragment = (el, display) =>
+      display === 'inline' &&
+      el instanceof HTMLElement &&
+      !REPLACED_INLINE_TAGS.has(el.tagName.toLowerCase());
+
+    const getSiblingRects = (el, fragment) => {
+      // Wrapped display:inline text elements have a bounding box spanning all lines;
       // compare their per-line fragments instead.
-      if (display === 'inline') {
+      if (fragment) {
         return Array.from(el.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
       }
       return [el.getBoundingClientRect()];
     };
 
-    const findOverlap = (rectsA, rectsB, bothInlineLevel) => {
+    const findOverlap = (rectsA, rectsB, bothFragments) => {
       for (const r1 of rectsA) {
         for (const r2 of rectsB) {
           const overlapX = Math.max(0, Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left));
           const overlapY = Math.max(0, Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top));
           if (overlapX <= 2 || overlapY <= 2) continue;
-          // With tight line-height, consecutive-line inline fragments can touch vertically
-          // by a few px; require same-line vertical overlap (>= half the shorter fragment).
-          if (bothInlineLevel && overlapY < Math.min(r1.height, r2.height) * 0.5) continue;
+          // With tight line-height, consecutive-line fragments from non-replaced
+          // display:inline text can touch vertically by a few px; require same-line
+          // vertical overlap (>= half the shorter fragment) only when both sides are
+          // such line fragments.
+          if (bothFragments && overlapY < Math.min(r1.height, r2.height) * 0.5) continue;
           return { overlapX, overlapY };
         }
       }
@@ -284,10 +306,11 @@ export async function runLayoutAudit(page, { imageTimeoutMs = DEFAULT_IMAGE_LOAD
         if (!isVisible(child) || child.hasAttribute('data-allow-overlap')) continue;
         const st = getComputedStyle(child);
         if (st.position !== 'static' && st.position !== 'relative') continue;
+        const fragment = isInlineTextFragment(child, st.display);
         children.push({
           el: child,
-          inlineLevel: isInlineLevel(st.display),
-          rects: getSiblingRects(child, st.display),
+          fragment,
+          rects: getSiblingRects(child, fragment),
         });
       }
 
@@ -296,7 +319,7 @@ export async function runLayoutAudit(page, { imageTimeoutMs = DEFAULT_IMAGE_LOAD
           const hit = findOverlap(
             children[i].rects,
             children[j].rects,
-            children[i].inlineLevel && children[j].inlineLevel
+            children[i].fragment && children[j].fragment
           );
           if (hit) {
             issues.overlappingSiblings.push({

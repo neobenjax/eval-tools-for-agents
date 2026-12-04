@@ -38,7 +38,65 @@ export function attachRuntimeListeners(page) {
   return { consoleErrors, networkErrors };
 }
 
-export async function runLayoutAudit(page) {
+const DEFAULT_IMAGE_LOAD_TIMEOUT_MS = 5000;
+
+/**
+ * Trigger loading="lazy" images without scrolling (so viewport and screenshot
+ * position stay unchanged) and wait for all incomplete images to settle
+ * (load or error) up to a bounded total timeout.
+ */
+async function settleImages(page, timeoutMs = DEFAULT_IMAGE_LOAD_TIMEOUT_MS) {
+  await page.evaluate(async (maxWaitMs) => {
+    const pending = [];
+    const cleanups = [];
+    const restored = [];
+
+    for (const img of document.querySelectorAll('img')) {
+      if (img.complete) continue;
+      pending.push(
+        new Promise((resolve) => {
+          const done = () => {
+            img.removeEventListener('load', done);
+            img.removeEventListener('error', done);
+            resolve();
+          };
+          cleanups.push(done);
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+          // Flipping loading="lazy" to "eager" starts the fetch without
+          // changing scroll position or the post-Gate-1 screenshot region.
+          if (img.loading === 'lazy') {
+            restored.push([img, img.getAttribute('loading')]);
+            img.loading = 'eager';
+          }
+          if (img.complete) done();
+        })
+      );
+    }
+
+    if (pending.length === 0) return;
+
+    let timerId;
+    try {
+      await Promise.race([
+        Promise.all(pending),
+        new Promise((resolve) => {
+          timerId = setTimeout(resolve, maxWaitMs);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timerId);
+      for (const cleanup of cleanups) cleanup();
+      for (const [img, orig] of restored) {
+        if (orig === null) img.removeAttribute('loading');
+        else img.setAttribute('loading', orig);
+      }
+    }
+  }, timeoutMs);
+}
+
+export async function runLayoutAudit(page, { imageTimeoutMs = DEFAULT_IMAGE_LOAD_TIMEOUT_MS } = {}) {
+  await settleImages(page, imageTimeoutMs);
   const domIssues = await page.evaluate(() => {
     const issues = {
       horizontalOverflow: false,
@@ -225,6 +283,7 @@ export async function runLayoutAudit(page) {
           box: toBox(img),
           src: img.getAttribute('src') || '(no src)',
           alt: img.alt || '',
+          ...(img.complete ? {} : { timedOut: true }),
         });
       }
     }

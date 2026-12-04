@@ -83,7 +83,9 @@ export function buildGate1Findings(gate1) {
       severity: 'fail',
       selector,
       box: normalizeBox(img.box),
-      text: `Broken image ${selector} failed to load (src="${img.src}").`,
+      text: img.timedOut
+        ? `Broken image ${selector} did not finish loading in time (src="${img.src}").`
+        : `Broken image ${selector} failed to load (src="${img.src}").`,
     });
   }
 

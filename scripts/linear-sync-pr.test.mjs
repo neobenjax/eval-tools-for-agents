@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -34,7 +35,7 @@ test('linear-sync.yml passes LINEAR_API_KEY through step env and runs the script
 });
 
 test('planMoves: opened and reopened move every key in the body to In Review, deduplicated', async () => {
-  const { planMoves } = await import(scriptPath);
+  const { planMoves } = await import(pathToFileURL(scriptPath).href);
   const body = `Closes ${key(7)}. Also touches ${key(9).toLowerCase()} and ${key(7)} again.`;
   for (const action of ['opened', 'reopened']) {
     assert.deepEqual(planMoves({ body, action, merged: 'false' }), {
@@ -45,7 +46,7 @@ test('planMoves: opened and reopened move every key in the body to In Review, de
 });
 
 test('planMoves: merged close moves to Approved; unmerged close, other actions, and no keys do nothing', async () => {
-  const { planMoves } = await import(scriptPath);
+  const { planMoves } = await import(pathToFileURL(scriptPath).href);
   const body = `Closes ${key(12)}`;
   assert.deepEqual(planMoves({ body, action: 'closed', merged: 'true' }), { state: 'Approved', keys: [key(12)] });
   assert.equal(planMoves({ body, action: 'closed', merged: 'false' }), null);

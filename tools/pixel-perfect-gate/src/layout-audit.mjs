@@ -128,6 +128,9 @@ export async function runLayoutAudit(page) {
     // Sibling overlap check (respects data-allow-overlap)
     for (const parent of document.querySelectorAll('body *')) {
       if (!isVisible(parent) || parent.hasAttribute('data-allow-overlap')) continue;
+      // SVG shapes (rect, path, circle, g) intentionally overlap to draw icons;
+      // only skip SVG containers, except <foreignObject> whose children are HTML.
+      if (parent instanceof SVGElement && parent.tagName.toLowerCase() !== 'foreignobject') continue;
       const children = Array.from(parent.children).filter((child) => {
         if (!isVisible(child) || child.hasAttribute('data-allow-overlap')) return false;
         const st = getComputedStyle(child);

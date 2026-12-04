@@ -64,3 +64,37 @@ test('clipped-text: overflow visible text cut off by an overflow hidden ancestor
   );
   assert.deepEqual(clipped(issues), ['p.body']);
 });
+
+test('clipped-text: Tailwind sr-only text is not clipped (CLI)', async () => {
+  const run = await runGate(['--url', `${server.baseUrl}/sr-only.html`, '--viewport', '480x400'], 'sr-only');
+  assert.equal(run.json.error, null);
+  assert.deepEqual(findingIds(run.json).filter((id) => id.startsWith('gate1.clipped-text.')), []);
+  assert.equal(run.json.gates.gate1.passed, true);
+});
+
+test('clipped-text: clip-path inset(50%) visually hidden text is not clipped', async () => {
+  const issues = await auditHtml(
+    browser,
+    page(
+      '.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }',
+      '<button>Go<span class="visually-hidden"> to the next page of results</span></button>'
+    )
+  );
+  assert.deepEqual(clipped(issues), []);
+});
+
+test('clipped-text: 1px tall in-flow overflow hidden box still fails (must-fail)', async () => {
+  const issues = await auditHtml(
+    browser,
+    page('.collapsed { height: 1px; overflow: hidden; }', '<div class="collapsed">Collapsed panel whose text nobody can read</div>')
+  );
+  assert.deepEqual(clipped(issues), ['div.collapsed']);
+});
+
+test('clipped-text: absolutely positioned small box that is not visually hidden still fails (must-fail)', async () => {
+  const issues = await auditHtml(
+    browser,
+    page('.badge { position: absolute; top: 8px; left: 8px; width: 40px; height: 20px; overflow: hidden; white-space: nowrap; }', '<span class="badge">Limited time offer</span>')
+  );
+  assert.deepEqual(clipped(issues), ['span.badge']);
+});

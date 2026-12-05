@@ -15,6 +15,7 @@ Deterministic visual, layout, and interaction evaluation gate for AI coding agen
 7. [Ready-to-Copy User Prompt Templates](#7-ready-to-copy-user-prompt-templates)
 8. [Determinism, Fonts & OS Policy](#8-determinism-fonts--os-policy)
 9. [Multi-Source References, Target Adapters & Audit Loop (Milestone 2b)](#9-multi-source-references-target-adapters--audit-loop-milestone-2b)
+10. [GitHub Actions Job Summary](#10-github-actions-job-summary)
 
 ---
 
@@ -127,6 +128,7 @@ Place at the target project root (or pass `--config <file>`):
 | `scenarios` | No | — | Path to JSON file with `{ "scenarios": [...] }`. |
 | `allowNetwork` | No | `[origin(baseUrl)]` | Origins permitted by the fail-closed network policy. Requests to other origins are aborted. |
 | `vision` | No | `{ "enabled": false, "blocking": false }` | Enables `--vision-verdict <file>` ingestion. |
+| `stepSummary` | No | `true` | Set to `false` to disable appending a GitHub Actions job summary when `GITHUB_STEP_SUMMARY` is set. |
 
 ### 3.2 Reference PNGs
 
@@ -221,6 +223,7 @@ Key flags:
 - `--out <dir>`: Output directory inside `.visual-eval/` (default `.visual-eval`).
 - `--iteration <1..5>`: Current agent loop iteration (validated `1`–`5`).
 - `--model <name>`, `--harness <name>`: Optional telemetry tags (`antigravity`, `cursor`, `cli`).
+- `--no-step-summary`: Do not append the GitHub Actions job summary (`GITHUB_STEP_SUMMARY`).
 
 ---
 
@@ -370,3 +373,33 @@ In addition to committed PNGs (`png`), `pixel-gate` supports freezing and compar
 - **Playbooks & MCP Context:** `tools/pixel-perfect-gate/skills/pixel-perfect-gate/SKILL.md` includes dedicated playbooks (`html-file to wordpress`, `html-file to pwa`, `screenshot`, `url`, `design-file`) and optional MCP context rules (Figma, Penpot, Sketch, WordPress, Playwright, Chrome DevTools — strictly context-only, never altering `passed`).
 - **Eval Dashboard (Milestone 3):** View `.visual-eval/telemetry.jsonl` benchmarks grouped by `model`, `harness`, and `iteration` via `apps/dashboard/bin/dashboard.mjs`.
 - **Workflow Samples:** See [`samples/README.md`](./samples/README.md) for 7 self-contained examples (`01`–`07`) and `node tools/pixel-perfect-gate/samples/verify-samples.mjs`. (Note: Samples `03` and `04` demonstrate static previews of a PWA and a WordPress block theme rather than running the `target.pwa` or `target.kind: "wordpress"` runtime adapters.)
+
+---
+
+## 10. GitHub Actions Job Summary
+
+When `GITHUB_STEP_SUMMARY` is set (automatically provided on GitHub Actions runners), `pixel-gate` appends a Markdown summary section (`## Pixel gate`) to that file after each evaluation run (skipped during `pixel-gate reference capture`).
+
+- **What it writes:** Verdict line (`PASS`, `FAIL` with blocking failure count, or `ERROR`), a one-line `Gate 1 | Gate 2 | Gate 3` status, and a table of visual captures (capped at 200 rows; prints `No visual captures were compared.` when no captures ran).
+- **Columns:** `Capture` (`<route> / <viewport>` or single-URL ref name), `Diff` (`<n>%` or `n/a`), `Limit` (`<n>%` or `n/a`), `Blocking` (`yes` or `no (advisory)`), and `Result` (`pass`, `fail`, `missing-reference`, or `over limit (advisory)`).
+- **Artifacts link:** Links to `[Run artifacts](<GITHUB_SERVER_URL>/<GITHUB_REPOSITORY>/actions/runs/<GITHUB_RUN_ID>#artifacts)` only when all three env vars pass strict validation (`https://` host, `owner/repo`, numeric run ID); otherwise the link is omitted. Followed by a note pointing to `.visual-eval/<route>-<viewport>/` for `actions/upload-artifact`.
+- **Opt-outs:** Pass `--no-step-summary`, set `"stepSummary": false` in `pixel-gate.config.json`, or set `PIXEL_GATE_STEP_SUMMARY=0` (or `false`).
+- **Never fails the gate:** Summary writing is best-effort and synchronous. Any error logs a single line to stderr and never alters stdout JSON or the exit code.
+
+Sample output:
+
+```markdown
+## Pixel gate
+
+**Verdict: FAIL** (2 blocking failure(s))
+
+Gate 1: pass | Gate 2: fail | Gate 3: skipped
+
+| Capture | Diff | Limit | Blocking | Result |
+| --- | --- | --- | --- | --- |
+| home / desktop | 0% | 0.08% | yes | pass |
+| checkout / desktop | 0.4217% | 0.08% | yes | fail |
+| pricing / mobile | n/a | n/a | yes | missing-reference |
+
+[Run artifacts](https://github.com/owner/repo/actions/runs/123456789#artifacts) — Diff images are written under `.visual-eval/<route>-<viewport>/` (upload that folder with actions/upload-artifact to see it at that link).
+```

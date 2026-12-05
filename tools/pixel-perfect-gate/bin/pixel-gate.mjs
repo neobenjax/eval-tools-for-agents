@@ -37,6 +37,7 @@ import {
 } from '../src/wordpress.mjs';
 import { detectImageFormat, prepareScreenshotBundle } from '../src/screenshot-intake.mjs';
 import { prepareDesignFileBundle } from '../src/design-file.mjs';
+import { writeStepSummary } from '../src/step-summary.mjs';
 
 const startMs = Date.now();
 const cwd = process.cwd();
@@ -77,6 +78,7 @@ program
   .option('--acknowledge-copyright', 'Acknowledge copyright disclaimer for url capture', false)
   .option('--model <name>', 'Optional AI model identifier for telemetry', 'unknown')
   .option('--harness <name>', 'Optional harness identifier (antigravity|cursor|cli)', 'cli')
+  .option('--no-step-summary', 'Do not append the GitHub Actions job summary (GITHUB_STEP_SUMMARY)')
   .exitOverride();
 
 let opts = {};
@@ -122,10 +124,13 @@ try {
 const mode = opts.mode === 'wireframe' ? 'wireframe' : 'pixel';
 
 let browser = null;
+let config = null;
 let gate1Result = null;
 let gate2Result = null;
 let gate3Result = null;
+const missingReferences = [];
 let dpr = 1;
+let effectiveMaxDiff = Number(opts.maxDiff ?? 0.5);
 let iteration = 1;
 let safeOutDir = null;
 let runId = null;
@@ -205,6 +210,28 @@ function redactSecrets(text) {
 function toRelArtifact(absPath) {
   if (!absPath) return null;
   return path.relative(cwd, absPath).split(path.sep).join('/');
+}
+
+function emitStepSummary(reportObj) {
+  try {
+    if (isReferenceCapture) return;
+    const enabled = opts.stepSummary !== false && config?.stepSummary !== false;
+    const single = opts.url
+      ? { name: opts.ref ? path.basename(String(opts.ref)) : 'url', maxDiff: effectiveMaxDiff }
+      : null;
+    writeStepSummary({
+      report: reportObj,
+      missingReferences,
+      single,
+      enabled,
+      redact: redactSecrets,
+      log: (message) => {
+        process.stderr.write(`pixel-gate: could not write step summary: ${message}\n`);
+      },
+    });
+  } catch {
+    // The job summary is best-effort and must never change the gate result.
+  }
 }
 
 async function applyNetworkPolicy(page, baseUrl, allowNetwork) {
@@ -321,7 +348,7 @@ try {
   if (!opts.url && !loaded) {
     throw new Error('No --url provided and pixel-gate.config.json not found in current directory.');
   }
-  const config = loaded?.config || null;
+  config = loaded?.config || null;
   runId = resolveRunId(opts.runId, config);
   if (config?.loop?.maxIterations !== undefined) {
     validateMaxIterations(config.loop.maxIterations);
@@ -335,7 +362,7 @@ try {
   dpr = parsedDpr;
 
   const timeoutMs = Number(opts.timeout) > 0 ? Number(opts.timeout) : 20000;
-  const effectiveMaxDiff = isExplicit('maxDiff') ? Number(opts.maxDiff) : Number(config?.maxDiff ?? opts.maxDiff ?? 0.5);
+  effectiveMaxDiff = isExplicit('maxDiff') ? Number(opts.maxDiff) : Number(config?.maxDiff ?? opts.maxDiff ?? 0.5);
   const effectiveThreshold = isExplicit('threshold') ? Number(opts.threshold) : Number(config?.threshold ?? opts.threshold ?? 0.1);
 
   const scenariosList = config?.scenarios ? loadScenariosFile(cwd, config.scenarios) : [];
@@ -434,6 +461,7 @@ try {
         if (telemetryPath) {
           report.artifacts = { ...(report.artifacts || {}), telemetry: telemetryPath };
         }
+        emitStepSummary(report);
         fs.writeSync(1, JSON.stringify(report, null, 2) + '\n');
         process.exit(report.exitCode);
       }
@@ -804,6 +832,7 @@ try {
               if (!refPath || !fs.existsSync(refPath)) {
                 if (route.referenceRequired !== false) {
                   allChecksPassed = false;
+                  missingReferences.push({ route: route.id, viewport: vp.name });
                   gate2Findings.push({
                     id: `gate2.missing-reference.${route.id}.${vp.name}`,
                     gate: 'gate2',
@@ -1323,6 +1352,7 @@ try {
   report.telemetry = telemetryPath;
   report.artifacts = { ...(report.artifacts || {}), telemetry: telemetryPath };
 
+  emitStepSummary(report);
   fs.writeSync(1, redactSecrets(JSON.stringify(report, null, 2)) + '\n');
   process.exit(report.exitCode);
 } catch (err) {
@@ -1397,6 +1427,7 @@ try {
     failureReport.artifacts = { ...(failureReport.artifacts || {}), telemetry: telemetryPath };
   }
 
+  emitStepSummary(failureReport);
   fs.writeSync(1, redactSecrets(JSON.stringify(failureReport, null, 2)) + '\n');
   process.exit(failureReport.exitCode);
 }

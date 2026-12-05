@@ -33,4 +33,5 @@ node tools/pixel-perfect-gate/bin/pixel-gate.mjs --url http://localhost:3000 --r
 
 - **Single-Browser Pass:** `bin/pixel-gate.mjs` launches Chromium once, runs Gate 1 (`src/layout-audit.mjs`), captures screenshots, and runs Gate 2 (`src/visual-diff.mjs`).
 - **Artifacts:** Writes `actual.png`, `composite-diff.png` (3-panel `Reference | Actual | Diff` in pixel mode, or 2-panel `Reference | Actual` in wireframe mode), `diff.png` (pixel mode only), and `telemetry.jsonl` under `--out` (default `.visual-eval/`).
+- **GitHub Actions Job Summary:** When `GITHUB_STEP_SUMMARY` is set, appends a best-effort Markdown summary (`src/step-summary.mjs`) without altering stdout JSON or exit codes (opt out via `--no-step-summary`, `stepSummary: false`, or `PIXEL_GATE_STEP_SUMMARY=0`).
 - **Agent Looping:** Designed for autonomous 5-iteration repair loops until `"passed": true`.

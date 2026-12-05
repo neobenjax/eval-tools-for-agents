@@ -384,6 +384,7 @@ When `GITHUB_STEP_SUMMARY` is set (automatically provided on GitHub Actions runn
 - **Columns:** `Capture` (`<route> / <viewport>` or single-URL ref name), `Diff` (`<n>%` or `n/a`), `Limit` (`<n>%` or `n/a`), `Blocking` (`yes` or `no (advisory)`), and `Result` (`pass`, `fail`, `missing-reference`, or `over limit (advisory)`).
 - **Artifacts link:** Links to `[Run artifacts](<GITHUB_SERVER_URL>/<GITHUB_REPOSITORY>/actions/runs/<GITHUB_RUN_ID>#artifacts)` only when all three env vars pass strict validation (`https://` host, `owner/repo`, numeric run ID); otherwise the link is omitted. Followed by a note pointing to `.visual-eval/<route>-<viewport>/` for `actions/upload-artifact`.
 - **Opt-outs:** Pass `--no-step-summary`, set `"stepSummary": false` in `pixel-gate.config.json`, or set `PIXEL_GATE_STEP_SUMMARY=0` (or `false`).
+- **Redaction & sanitization:** Capture names and error text are redacted (`WORDPRESS_APP_PASSWORD`, `FIGMA_TOKEN`) before Markdown escaping, and bare links (`://`, `www.`) and `@mentions` are neutralized.
 - **Never fails the gate:** Summary writing is best-effort and synchronous. Any error logs a single line to stderr and never alters stdout JSON or the exit code.
 
 Sample output:

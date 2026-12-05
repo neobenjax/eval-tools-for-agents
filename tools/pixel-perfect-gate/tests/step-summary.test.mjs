@@ -239,7 +239,116 @@ test('escapeMarkdown and table rows prevent raw pipe, newline, HTML, and link in
   assert.ok(!md.includes('<img src=x onerror=1>'));
   assert.ok(md.includes('\\<img src=x onerror=1\\>'));
   assert.ok(!md.includes('[l](http://e)'));
-  assert.ok(md.includes('\\[l\\]\\(http://e\\)'));
+  assert.ok(md.includes('\\[l\\]\\(http\\://e\\)'));
+});
+
+test('writeStepSummary redacts secrets with Markdown characters before escaping and tolerates throwing redact', () => {
+  const dir = makeTmpDir('redact');
+  try {
+    const filePath = path.join(dir, 'summary.md');
+    const secret = 'ab*c_d!e|f<g>h';
+    const escapedSecret = escapeMarkdown(secret);
+    const redact = (s) => String(s ?? '').split(secret).join('[REDACTED]');
+
+    const report = {
+      passed: false,
+      error: { message: `Figma request failed for token ${secret}` },
+      gates: {
+        gate1: { passed: true },
+        gate2: {
+          passed: true,
+          skipped: false,
+          checks: [
+            { route: `route-${secret}`, viewport: 'desktop', passed: true, mismatchPct: 0, thresholdPct: 99.5 },
+          ],
+        },
+        gate3: { passed: true, skipped: true },
+      },
+    };
+
+    const ok = writeStepSummary({
+      report,
+      env: { GITHUB_STEP_SUMMARY: filePath },
+      redact,
+    });
+    assert.equal(ok, true);
+    const content = fs.readFileSync(filePath, 'utf8');
+    assert.ok(!content.includes(secret), 'Raw secret must not appear in summary');
+    assert.ok(!content.includes(escapedSecret), 'Escaped secret must not appear in summary');
+    assert.ok(content.includes(escapeMarkdown('[REDACTED]')), 'Redacted placeholder must appear in summary');
+
+    // A throwing redact callback falls back to identity and does not crash.
+    const mdFallback = buildStepSummary({
+      report: { passed: true, error: null, gates: { gate1: { passed: true }, gate2: { passed: true, skipped: false, checks: [{ route: 'home', viewport: 'desktop', passed: true, mismatchPct: 0, thresholdPct: 99.5 }] }, gate3: { passed: true, skipped: true } } },
+      env: {},
+      redact: () => {
+        throw new Error('redact boom');
+      },
+    });
+    assert.ok(mdFallback.includes('| home / desktop |'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('escapeMarkdown and buildStepSummary neutralize autolinks and @mentions', () => {
+  const report = {
+    passed: true,
+    error: null,
+    gates: {
+      gate1: { passed: true },
+      gate2: {
+        passed: true,
+        skipped: false,
+        checks: [
+          {
+            route: 'https://evil.example/x www.evil.example WWW.UPPER.EXAMPLE @org/team',
+            viewport: 'desktop',
+            passed: true,
+            mismatchPct: 0,
+            thresholdPct: 99.5,
+          },
+        ],
+      },
+      gate3: { passed: true, skipped: true },
+    },
+  };
+
+  const md = buildStepSummary({ report, env: {} });
+  assert.equal(/(?<!\\):\/\//.test(md), false, `Found unescaped :// in:\n${md}`);
+  assert.equal(/(?<!\\)@/.test(md), false, `Found unescaped @ in:\n${md}`);
+  assert.equal(/(?<!\\)www\./i.test(md), false, `Found unescaped www. in:\n${md}`);
+  assert.ok(md.includes('https\\://evil.example/x'));
+  assert.ok(md.includes('www\\.evil.example'));
+  assert.ok(md.includes('WWW\\.UPPER.EXAMPLE'));
+  assert.ok(md.includes('\\@org/team'));
+});
+
+test('escapeMarkdown truncates by code point without splitting surrogate pairs', () => {
+  const loneSurrogateRe = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+  const emojis = '😀'.repeat(300);
+  const out = escapeMarkdown(emojis);
+  assert.equal(Array.from(out).length, 200);
+  assert.ok(out.endsWith('…'));
+  assert.equal(loneSurrogateRe.test(out), false, 'Truncated emoji string must not contain lone surrogates');
+
+  const md = buildStepSummary({
+    report: {
+      passed: true,
+      error: null,
+      gates: {
+        gate1: { passed: true },
+        gate2: {
+          passed: true,
+          skipped: false,
+          checks: [{ route: emojis, viewport: 'desktop', passed: true, mismatchPct: 0, thresholdPct: 99.5 }],
+        },
+        gate3: { passed: true, skipped: true },
+      },
+    },
+    env: {},
+  });
+  assert.equal(loneSurrogateRe.test(md), false, 'Summary output must not contain lone surrogates');
 });
 
 test('artifacts run link is built for valid GitHub env and omitted for malicious or invalid env', () => {
@@ -405,6 +514,47 @@ test('e2e CLI: writes GitHub Actions job summary, respects --no-step-summary and
     assert.equal(r3.code, 1);
     assert.equal(r3.json.schemaVersion, 1);
     assert.equal(fs.existsSync(summaryFile3), false);
+
+    // 4. With config stepSummary: false -> summary file is not created even with GITHUB_STEP_SUMMARY set
+    const noSummaryConfigPath = path.join(workDir, 'pixel-gate.no-summary.config.json');
+    fs.writeFileSync(noSummaryConfigPath, JSON.stringify({ ...config, stepSummary: false }, null, 2));
+    const summaryFile4 = path.join(workDir, 'step-summary-config-disabled.md');
+    const r4 = await runCli(['--config', noSummaryConfigPath, '--out', '.visual-eval'], {
+      GITHUB_STEP_SUMMARY: summaryFile4,
+    });
+    assert.equal(r4.code, 1);
+    assert.equal(r4.json.schemaVersion, 1);
+    assert.equal(fs.existsSync(summaryFile4), false);
+
+    // 5. With GITHUB_STEP_SUMMARY inside a non-existent directory -> identical exit/stdout, stderr warns
+    const missingDirSummary = path.join(workDir, 'nonexistent-dir', 'nested', 'summary.md');
+    const r5 = await runCli(['--out', '.visual-eval'], { GITHUB_STEP_SUMMARY: missingDirSummary });
+    assert.equal(r5.code, r3.code);
+    assert.equal(r5.json.passed, r3.json.passed);
+    assert.equal(r5.json.exitCode, r3.json.exitCode);
+    assert.deepEqual(
+      r5.json.findings.map((f) => f.id),
+      r3.json.findings.map((f) => f.id),
+    );
+    assert.ok(r5.stderr.includes('could not write step summary'));
+
+    // 6. With FIGMA_TOKEN containing Markdown chars and an error report (bad config) -> summary never contains token
+    const figmaSecret = 'ab*c_d!e|f<g>h';
+    const badConfigPath = path.join(workDir, 'bad-config.json');
+    fs.writeFileSync(badConfigPath, figmaSecret, 'utf8');
+    const summaryFile6 = path.join(workDir, 'step-summary-redacted.md');
+    const r6 = await runCli(['--config', badConfigPath, '--out', '.visual-eval'], {
+      GITHUB_STEP_SUMMARY: summaryFile6,
+      FIGMA_TOKEN: figmaSecret,
+    });
+    assert.equal(r6.code, 1);
+    assert.ok(r6.json.error !== null);
+    assert.equal(fs.existsSync(summaryFile6), true);
+    const md6 = fs.readFileSync(summaryFile6, 'utf8');
+    assert.ok(!md6.includes(figmaSecret), 'Raw FIGMA_TOKEN must not appear in summary');
+    assert.ok(!md6.includes(escapeMarkdown(figmaSecret)), 'Escaped FIGMA_TOKEN must not appear in summary');
+    assert.ok(md6.includes('**Verdict: ERROR**'));
+    assert.ok(md6.includes(escapeMarkdown('[REDACTED]')));
   } finally {
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(workDir, { recursive: true, force: true });

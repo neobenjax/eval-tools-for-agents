@@ -41,7 +41,10 @@ jobs:
           echo "${{ github.workspace }}/.ci-bin" >> "$GITHUB_PATH"
       - name: Verify global pixel-gate --help
         run: pixel-gate --help
+      # Suppress step summaries during the repo's own test runs so they do not flood the CI job summary.
       - name: Run pre-flight verifier and package tests
+        env:
+          PIXEL_GATE_STEP_SUMMARY: '0'
         run: node scripts/verify.mjs
       - name: Verify sample workflows (Linux pixel bar)
         if: runner.os == 'Linux'
